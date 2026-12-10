@@ -44,7 +44,7 @@ endmodule
 
 
 module ThreeEightDec(
-input reg [2:0] d, 
+input wire [2:0] d, 
 input en,
 output reg [7:0] y
     );
@@ -52,6 +52,7 @@ output reg [7:0] y
 always @* 
     begin
         y <= 8'b00000000;
+        if(en)
         y[d] = 1'b1;
     end
     
@@ -65,7 +66,7 @@ input i0,
 input i1, 
 input i2, 
 input i3, 
-input sel[1:0],
+input [1:0] sel,
 output reg out
     );
   reg MUX0;
@@ -78,3 +79,25 @@ always @*
        out <= TwoOneMUX(MUX0,MUX1,sel[1]);
     end
 endmodule
+
+
+module FourSixteenDec(
+input wire [3:0] d, 
+input en,
+output reg [15:0] y
+    );
+    
+always @* 
+    begin
+       y <= 16'b0000000000000000;
+       if(en)
+       begin 
+        if(d[3])
+        ThreeEightDec(d[2:0],en,y[7:0]);
+        else
+        ThreeEightDec(d[2:0],en,y[15:8]);
+       end
+    end
+    
+endmodule
+
