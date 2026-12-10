@@ -21,24 +21,55 @@
 
 
 module LightsAndSwitches(
-
+input wire [15:0] sw,//swtiches represented
+output wire [15:0] led// lights for output
     );
+    
+    
+    //2 to 1 MUX
+TwoOneMUX M1 (.i0(sw[0]),
+.i1(sw[1]),
+.sel(sw[2]),
+.out(led[0])
+);
+
+
+//4 to 1 MUX
+FourOneMUX M2 (.i(sw[6:3]),
+.sel(sw[8:7]),
+.out(led[1])
+);
+
+
+//three to eight decoder stuff MUX
+ThreeEightDec D1 (.d(sw[11:9]),
+.en(sw[12]),
+.y(led[7:0])
+);
+
+
+FourSixteenDec D2 (.d(sw[15:12]),
+.en(sw[12]),
+.y(led[15:0])
+);
+    
+    
 endmodule
 
 module TwoOneMUX
 (
-input i0, 
-input i1, 
-input sel,
+input wire i0, 
+input wire i1, 
+input wire sel,
 output reg out
     );
   
 always @* 
     begin
         if(sel)
-          out <= i1;
+           out <= i1;
         else
-          out <= i0;
+           out <= i0;
     end
 endmodule
 
@@ -60,44 +91,63 @@ endmodule
 
 
 
+
 module FourOneMUX
 (
-input i0, 
-input i1, 
-input i2, 
-input i3, 
-input [1:0] sel,
-output reg out
+    input wire [3:0] i,
+    input wire [1:0] sel,
+    output wire out
+);
+
+    wire MUX0;
+    wire MUX1;
+
+    // First layer: Two 2-to-1 MUXes
+    TwoOneMUX M1 (
+        .i0(i[0]),
+        .i1(i[1]),
+        .sel(sel[0]),
+        .out(MUX0)
     );
-  reg MUX0;
-  reg MUX1;
-  
-always @* 
-    begin
-       MUX0 <= TwoOneMUX(i0,i1,sel[0]);
-       MUX1 <= TwoOneMUX(i2,i3,sel[0]);
-       out <= TwoOneMUX(MUX0,MUX1,sel[1]);
-    end
+
+    TwoOneMUX M2 (
+        .i0(i[2]),
+        .i1(i[3]),
+        .sel(sel[0]),
+        .out(MUX1)
+    );
+
+    // Second layer: Final 2-to-1 MUX
+    TwoOneMUX M3 (
+        .i0(MUX0),
+        .i1(MUX1),
+        .sel(sel[1]),
+        .out(out)
+    );
+
 endmodule
+
 
 
 module FourSixteenDec(
 input wire [3:0] d, 
-input en,
-output reg [15:0] y
+input wire en,
+output wire [15:0] y
     );
-    
-always @* 
-    begin
-       y <= 16'b0000000000000000;
-       if(en)
-       begin 
-        if(d[3])
-        ThreeEightDec(d[2:0],en,y[7:0]);
-        else
-        ThreeEightDec(d[2:0],en,y[15:8]);
-       end
-    end
+// Lower 8 outputs (0-7)
+    ThreeEightDec low (
+        .d(d[2:0]),
+        .en(en & ~d[3]),
+        .y(y[7:0])
+    );
+
+    // Upper 8 outputs (8-15)
+    ThreeEightDec up (
+        .d(d[2:0]),
+        .en(en & d[3]),
+        .y(y[15:8])
+    );
+
     
 endmodule
 
